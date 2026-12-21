@@ -78,13 +78,13 @@ const btnPullFromSheet = document.getElementById('btnPullFromSheet');
 const toastEl = document.getElementById('toast');
 let toastTimer = null;
 
-function showToast(message) {
+function showToast(message, durationMs = 3200) {
   toastEl.textContent = message;
   toastEl.classList.remove('hidden');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => {
     toastEl.classList.add('hidden');
-  }, 3200);
+  }, durationMs);
 }
 
 function getTodayISO() {
@@ -464,7 +464,7 @@ btnUploadSheet.addEventListener('click', async () => {
     renderTable();
     showToast(`Uploaded ${pending.length} voucher(s) to Google Sheet!`);
   } catch (err) {
-    showToast(`Upload failed: ${err.message}`);
+    showToast(`Upload failed: ${err.message}`, 7000);
   } finally {
     btnUploadSheet.disabled = false;
     uploadBtnText.textContent = 'Upload On Sheet';
