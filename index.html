@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ABVYM Sthirpara Branch — Digital Voucher System</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23b45309'/%3E%3Ctext x='32' y='41' text-anchor='middle' font-size='28' font-family='serif' fill='%23fff'%3E%E2%82%B9%3C/text%3E%3C/svg%3E" />
+  <meta name="description" content="Digital voucher entry, Google Sheets sync, and 4-up A4 printing system for Akhil Bharat Vivekananda Yuva Mahamandal, Sthirpara Branch." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Top App Bar (hidden during print) -->
+  <header class="topbar no-print">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="36" height="36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="32" cy="32" r="30" stroke="currentColor" stroke-width="2.5" stroke-dasharray="3 2"/>
+            <circle cx="32" cy="32" r="24" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M32 15c-3.5 0-6 2.8-6 6.2 0 2.3 1.2 4.3 3 5.4l-5.5 16.4h17L35 26.6c1.8-1.1 3-3.1 3-5.4 0-3.4-2.5-6.2-6-6.2z" fill="currentColor"/>
+            <path d="M23 45h18v3H23z" fill="currentColor"/>
+          </svg>
+        </div>
+        <div>
+          <h1>ABVYM Sthirpara Branch</h1>
+          <p class="brand-sub">Digital Voucher &amp; 4-Up A4 Print System</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="sheet-status" id="sheetStatusPill" title="Google Sheets connection status">
+          <span class="status-dot"></span>
+          <span id="sheetStatusText">Local Mode</span>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnManagePresets">
+          Quick Providers
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnSheetsSetup">
+          Google Sheet Setup
+        </button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnUploadSheet">
+          <span id="uploadBtnText">Upload On Sheet</span> <span class="badge-count" id="pendingUploadCount">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace (hidden during print) -->
+  <main class="workspace no-print">
+    <!-- Left Column: Fast Tab-Driven Voucher Form -->
+    <section class="panel form-panel" aria-labelledby="formHeading">
+      <div class="panel-header">
+        <div>
+          <h2 id="formHeading">New Voucher Entry</h2>
+          <p class="panel-hint">Press <kbd>Tab</kbd> to move quickly between fields. New entries are marked <strong>Not Checked</strong>.</p>
+        </div>
+        <span class="editing-pill hidden" id="editingBadge">Editing Voucher #<span id="editingVoucherNo"></span></span>
+      </div>
+
+      <!-- Quick Daily Money Providers Bar -->
+      <div class="presets-bar" aria-label="Daily Money Providers">
+        <div class="presets-label">
+          <span>Quick Select Provider:</span>
+          <button type="button" class="link-btn" id="btnEditPresetsInline">+ Manage</button>
+        </div>
+        <div class="presets-chips" id="presetChips">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <form id="voucherForm" autocomplete="off">
+        <input type="hidden" id="editingId" value="" />
+
+        <div class="form-row two-col">
+          <div class="field">
+            <label for="voucherNo">Voucher No.</label>
+            <input type="text" id="voucherNo" name="voucherNo" required placeholder="e.g. 01" tabindex="1" />
+          </div>
+          <div class="field">
+            <label for="voucherDate">Date (DD/MM/YYYY)</label>
+            <input type="date" id="voucherDate" name="voucherDate" required tabindex="2" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="debitAccount">Debit (Account Head)</label>
+            <input type="text" id="debitAccount" name="debitAccount" list="debitAccountList" required placeholder="e.g. Repair & Maintenance" tabindex="3" />
+            <datalist id="debitAccountList">
+              <option value="Repair & Maintenance"></option>
+              <option value="Stationery & Printing"></option>
+              <option value="Electricity & Utility"></option>
+              <option value="Puja & Cultural Program"></option>
+              <option value="Relief & Welfare"></option>
+              <option value="Refreshment & Tea"></option>
+              <option value="Travelling & Conveyance"></option>
+              <option value="Camp & Meeting Expenses"></option>
+            </datalist>
+          </div>
+        </div>
+
+        <div class="form-row two-col">
+          <div class="field">
+            <label for="payeeTo">To (Receiver / Provider Name)</label>
+            <input type="text" id="payeeTo" name="payeeTo" list="providerNamesList" required placeholder="e.g. Indrajit Ghosh" tabindex="4" />
+            <datalist id="providerNamesList"></datalist>
+          </div>
+          <div class="field">
+            <label for="amountNum">Amount (₹)</label>
+            <input type="number" id="amountNum" name="amountNum" min="1" step="1" required placeholder="e.g. 210" tabindex="5" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="amountWords">Pay Rupees (in words) <span class="auto-tag">Auto-filled</span></label>
+            <input type="text" id="amountWords" name="amountWords" required placeholder="e.g. Two Hundred Ten only" tabindex="6" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label>Payment Mode</label>
+            <div class="radio-group">
+              <label class="radio-pill">
+                <input type="radio" name="paymentMode" value="Cash" checked tabindex="7" />
+                <span>By Cash</span>
+              </label>
+              <label class="radio-pill">
+                <input type="radio" name="paymentMode" value="Cheque" tabindex="8" />
+                <span>By Cheque</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row three-col cheque-fields hidden" id="chequeFields">
+          <div class="field">
+            <label for="chequeNo">Cheque No.</label>
+            <input type="text" id="chequeNo" name="chequeNo" placeholder="Cheque No." tabindex="9" />
+          </div>
+          <div class="field">
+            <label for="chequeDated">Dated</label>
+            <input type="date" id="chequeDated" name="chequeDated" tabindex="10" />
+          </div>
+          <div class="field">
+            <label for="chequeBank">On (Bank)</label>
+            <input type="text" id="chequeBank" name="chequeBank" placeholder="Bank name" tabindex="11" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="onAccountOf">On account of (Purpose / Description)</label>
+            <input type="text" id="onAccountOf" name="onAccountOf" required placeholder="e.g. Purchase of Polythene sheet" tabindex="12" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label for="receivedWords">Received the sum of rupees <span class="auto-tag">Mirrors Pay Words</span></label>
+            <input type="text" id="receivedWords" name="receivedWords" required placeholder="e.g. Two Hundred Ten only" tabindex="13" />
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" id="btnSaveVoucher" tabindex="14">
+            Save Voucher (Not Checked)
+          </button>
+          <button type="button" class="btn btn-secondary" id="btnResetForm" tabindex="15">
+            Clear / Cancel
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Right Column: Live Paper Voucher Preview & Quick Actions -->
+    <section class="panel preview-panel" aria-labelledby="previewHeading">
+      <div class="panel-header">
+        <div>
+          <h2 id="previewHeading">Live Voucher Preview</h2>
+          <p class="panel-hint">Exact replica of 1 slip (4 slips fit on 1 A4 sheet)</p>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnPrintSinglePreview">
+          Preview 4-Up A4 Sheet
+        </button>
+      </div>
+
+      <div class="live-preview-wrapper">
+        <div id="liveVoucherPreview" class="voucher-card">
+          <!-- Rendered dynamically by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Full-Width Bottom Section: Voucher Register / Database -->
+    <section class="panel table-panel" aria-labelledby="registerHeading">
+      <div class="panel-header table-header">
+        <div>
+          <h2 id="registerHeading">Voucher Register</h2>
+          <p class="panel-hint">Select up to 4 vouchers (or multiples of 4) to print on A4 paper, edit any entry, or upload pending entries to Google Sheets.</p>
+        </div>
+        <div class="table-toolbar">
+          <input type="search" id="searchInput" class="search-input" placeholder="Search voucher no, name, debit..." />
+          <select id="statusFilter" class="select-input" aria-label="Filter by check status">
+            <option value="all">All Statuses</option>
+            <option value="Not Checked">Not Checked</option>
+            <option value="Checked">Checked</option>
+          </select>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnSelectFour">Select 4 Unprinted</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnPrintSelected">
+            Print Selected (<span id="selectedPrintCount">0</span>)
+          </button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="voucher-table">
+          <thead>
+            <tr>
+              <th class="col-check"><input type="checkbox" id="selectAllCheckbox" title="Select all visible" /></th>
+              <th>Voucher No.</th>
+              <th>Date</th>
+              <th>Debit A/c</th>
+              <th>To</th>
+              <th>On Account Of</th>
+              <th class="col-amount">Amount (₹)</th>
+              <th>Status</th>
+              <th>Sheet Sync</th>
+              <th class="col-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="voucherTableBody">
+            <!-- Populated dynamically -->
+          </tbody>
+        </table>
+      </div>
+      <div id="emptyState" class="empty-state hidden">
+        <p>No vouchers recorded yet. Fill out the form above and press <kbd>Tab</kbd> through the fields to add your first voucher!</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Dedicated 4-Up A4 Print Area (Visible only during Print or Print Preview) -->
+  <section id="printSheetArea" class="print-sheet-area" aria-label="A4 Print Sheet">
+    <!-- Pages of 4 vouchers each injected here -->
+  </section>
+
+  <!-- Modal: Quick Providers (Daily Money Providers & Amounts) -->
+  <div id="presetsModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="presetsModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="presetsModalTitle">Daily Money Providers (Quick Presets)</h3>
+        <button type="button" class="close-btn" data-close-modal="presetsModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">Add your regular daily money providers, their default amount, and common debit account. Clicking a preset chip fills the form instantly.</p>
+        <form id="presetAddForm" class="preset-add-form">
+          <input type="text" id="presetName" placeholder="Provider Name (e.g. Indrajit Ghosh)" required />
+          <input type="number" id="presetAmount" placeholder="Amount ₹" min="1" required />
+          <input type="text" id="presetDebit" placeholder="Debit A/c (optional)" />
+          <button type="submit" class="btn btn-primary btn-sm">Add</button>
+        </form>
+        <ul id="presetManageList" class="preset-manage-list"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Google Sheets Setup -->
+  <div id="sheetsModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="sheetsModalTitle">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3 id="sheetsModalTitle">Google Spreadsheet Connection</h3>
+        <button type="button" class="close-btn" data-close-modal="sheetsModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">Connect this app directly to your Google Sheet using a free Google Apps Script Web App URL (no server required, works on GitHub Pages).</p>
+        <div class="field">
+          <label for="appsScriptUrlInput">Google Apps Script Web App URL</label>
+          <input type="url" id="appsScriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+        <div class="modal-actions-row">
+          <button type="button" class="btn btn-primary btn-sm" id="btnSaveSheetsUrl">Save Connection</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnPullFromSheet">Fetch from Sheet</button>
+        </div>
+
+        <details class="setup-guide">
+          <summary>How to set up your Google Sheet (2-minute one-time setup)</summary>
+          <ol>
+            <li>Open your Google Spreadsheet and click <strong>Extensions &rarr; Apps Script</strong>.</li>
+            <li>Delete any existing code and paste the contents of <code>google-apps-script/Code.gs</code> from this repository.</li>
+            <li>Click <strong>Deploy &rarr; New deployment</strong>, choose <strong>Web app</strong>.</li>
+            <li>Set <em>Execute as</em>: <strong>Me</strong>, and <em>Who has access</em>: <strong>Anyone</strong>.</li>
+            <li>Click <strong>Deploy</strong>, authorize permissions, and paste the Web App URL above.</li>
+          </ol>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: 4-Up A4 Print Preview -->
+  <div id="printPreviewModal" class="modal-backdrop hidden no-print" role="dialog" aria-modal="true" aria-labelledby="printPreviewTitle">
+    <div class="modal-card modal-xl">
+      <div class="modal-header">
+        <h3 id="printPreviewTitle">A4 Print Preview (4 Vouchers per Sheet)</h3>
+        <div class="preview-modal-actions">
+          <button type="button" class="btn btn-primary btn-sm" id="btnTriggerPrint">Print Now (A4)</button>
+          <button type="button" class="close-btn" data-close-modal="printPreviewModal">&times;</button>
+        </div>
+      </div>
+      <div class="modal-body preview-modal-body" id="printPreviewContainer">
+        <!-- Cloned A4 pages shown here -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden no-print" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
