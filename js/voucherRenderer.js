@@ -15,13 +15,8 @@ export function formatDateDDMMYYYY(isoDate) {
   return `${parts[2]}/${parts[1]}/${parts[0]}`;
 }
 
-const EMBLEM_SVG = `
-  <svg viewBox="0 0 64 64" width="32" height="32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <circle cx="32" cy="32" r="29" stroke="#111111" stroke-width="2" stroke-dasharray="3 2"/>
-    <circle cx="32" cy="32" r="23.5" stroke="#111111" stroke-width="1.2"/>
-    <path d="M32 15c-3.4 0-5.8 2.7-5.8 6 0 2.2 1.2 4.1 2.9 5.2L23.8 42h16.4l-5.3-15.8c1.7-1.1 2.9-3 2.9-5.2 0-3.3-2.4-6-5.8-6z" fill="#111111"/>
-    <path d="M23.5 43.5h17v2.6h-17z" fill="#111111"/>
-  </svg>
+const EMBLEM_HTML = `
+  <img src="assets/ABVYM_logo.jpg" alt="ABVYM Logo" class="v-emblem-img" />
 `;
 
 /**
@@ -38,7 +33,7 @@ export function renderVoucherCardHtml(v) {
     <div class="voucher-card">
       <div>
         <div class="v-header">
-          <div class="v-emblem">${EMBLEM_SVG}</div>
+          <div class="v-emblem">${EMBLEM_HTML}</div>
           <div class="v-org-top">AKHIL BHARAT</div>
           <div class="v-org-main">VIVEKANANDA YUVA MAHAMANDAL</div>
           <div class="v-branch">STHIRPARA BRANCH</div>
