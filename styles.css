@@ -461,7 +461,7 @@ kbd {
   line-height: 1.38;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
 }
 
 .v-header {
@@ -558,7 +558,7 @@ kbd {
   align-items: flex-end;
   justify-content: space-between;
   gap: 8px;
-  margin: 8px 0 8px;
+  margin: 18px 0 10px;
 }
 
 .v-amount-box {
@@ -589,7 +589,7 @@ kbd {
 }
 
 .v-receiver-sig {
-  margin-top: 14px;
+  margin-top: 22px;
   text-align: center;
   font-size: 11px;
   font-style: italic;
@@ -599,7 +599,7 @@ kbd {
   width: 150px;
   margin: 0 auto 2px;
   border-bottom: 1px dotted #444444;
-  height: 14px;
+  height: 18px;
 }
 
 /* Table & Toolbar */
@@ -895,6 +895,10 @@ kbd {
   height: 100%;
   border: 1pt solid #111111;
   padding: 5mm 5.5mm 4mm;
+}
+
+.a4-slot .voucher-card .v-row {
+  margin-bottom: 7px;
 }
 
 .a4-slot-empty {
